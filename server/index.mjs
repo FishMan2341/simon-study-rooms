@@ -38,7 +38,9 @@ if (!data.users.length) {
     : `[auth] created the first admin account "${username}" with one-time password ${password} (sign in, then change it on the Accounts page)`);
 }
 
-const libcal = config.libcalMode === "mock" ? createMockLibcal(config) : createLibcal(config.libcal);
+// LibCal requests go out through the local Tor daemon's SOCKS5 port. TOR_SOCKS=host:port points elsewhere; TOR_SOCKS=off connects directly.
+const torSocks = process.env.TOR_SOCKS ?? "127.0.0.1:9050";
+const libcal = config.libcalMode === "mock" ? createMockLibcal(config) : createLibcal({ ...config.libcal, socks: torSocks === "off" ? null : torSocks });
 const availabilityCache = new Map(); // date → { at, grid, stale, pending }
 const heartbeat = createHeartbeat({ store, libcal, config, log, onHoldChange: (date) => {
   const e = availabilityCache.get(date);
