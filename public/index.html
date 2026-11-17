@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simon Study Rooms</title>
+<style>
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --text: #17181a;
+  --muted: #6c6f75;
+  --line: #e6e5e0;
+  --free: #1f9d55;
+  --free-soft: #d7f2e1;
+  --busy: #e9e8e3;
+  --past: .35;
+  --accent: #0b5cad;
+  --now: #e5484d;
+  --name-w: 168px;
+  --cell: 18px;
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1011;
+    --surface: #17181a;
+    --text: #ececea;
+    --muted: #8e9196;
+    --line: #26282b;
+    --free: #3ccf7a;
+    --free-soft: #173826;
+    --busy: #232528;
+    --accent: #6aa8f0;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1400px; margin: 0 auto; padding: 28px 16px 60px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+h1 { font-size: 22px; letter-spacing: -.02em; margin: 0; font-weight: 650; }
+.sub { color: var(--muted); margin-top: 2px; }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--free); box-shadow: 0 0 0 0 var(--free); animation: pulse 2s infinite; }
+.dot.stale { background: #d39b00; animation: none; }
+.dot.err { background: var(--now); animation: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--free) 50%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+button { font: inherit; color: inherit; cursor: pointer; }
+.refresh { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 10px; }
+
+.days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
+.day { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 12px; text-align: left; min-width: 74px; }
+.day b { display: block; font-size: 13px; font-weight: 600; }
+.day span { font-size: 12px; color: var(--muted); }
+.day[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.day[aria-pressed="true"] span { color: inherit; opacity: .7; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 18px; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 5px 10px; border-radius: 7px; color: var(--muted); font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); user-select: none; cursor: pointer; }
+.toggle input { accent-color: var(--free); width: 16px; height: 16px; margin: 0; }
+
+
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.scroll { overflow-x: auto; }
+.grid { min-width: calc(var(--name-w) + var(--cols) * var(--cell)); }
+.row { display: grid; grid-template-columns: var(--name-w) 1fr; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.name { position: sticky; left: 0; z-index: 2; background: var(--surface); padding: 8px 12px; border-right: 1px solid var(--line); min-width: 0; }
+.name a { color: var(--text); text-decoration: none; font-weight: 600; }
+.name a:hover { color: var(--accent); }
+.meta { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta .free-txt { color: var(--free); font-weight: 550; }
+.track { position: relative; display: grid; grid-template-columns: repeat(var(--cols), 1fr); align-items: center; padding: 0 6px; gap: 0; }
+.cell { height: 26px; margin: 0 1px; border-radius: 4px; background: var(--busy); }
+.cell.free { background: var(--free); }
+.cell.past { opacity: var(--past); }
+.cell.free:not(.past):hover { filter: brightness(1.1); }
+.head .name { font-size: 12px; color: var(--muted); display: flex; align-items: end; }
+.head .track { height: 34px; }
+.hour { font-size: 11px; color: var(--muted); align-self: end; padding-bottom: 6px; white-space: nowrap; border-left: 1px solid var(--line); padding-left: 4px; }
+.area { position: sticky; left: 0; padding: 14px 12px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; border-top: 1px solid var(--line); background: var(--bg); }
+.nowline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--now); border-radius: 2px; pointer-events: none; z-index: 1; }
+.head .nowline::before { content: "now"; position: absolute; top: 2px; left: 4px; font-size: 10px; font-weight: 600; color: var(--now); }
+
+.legend { display: flex; gap: 16px; color: var(--muted); font-size: 12px; margin-top: 12px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+.empty { padding: 48px 16px; text-align: center; color: var(--muted); }
+.skeleton .cell { background: var(--busy); animation: shimmer 1.2s infinite alternate; }
+@keyframes shimmer { to { opacity: .4; } }
+.err-box { border: 1px solid color-mix(in srgb, var(--now) 40%, var(--line)); background: color-mix(in srgb, var(--now) 8%, var(--surface)); color: var(--text); padding: 12px 14px; border-radius: var(--radius); margin-bottom: 14px; }
+
+.account { display: flex; align-items: center; gap: 8px; }
+.who { color: var(--text); font-weight: 600; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+.btn.danger { color: var(--now); }
+.btn:disabled { opacity: .5; cursor: default; }
+.link { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; }
+
+.panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; }
+.panel h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 13px; font-weight: 650; }
+.panel .what { font-size: 15px; font-weight: 600; }
+.panel-actions { display: flex; gap: 8px; }
+.muted { color: var(--muted); font-size: 13px; }
+.warn { color: #b07d00; font-size: 13px; }
+.badge { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--busy); color: var(--muted); }
+.badge.on { background: var(--free-soft); color: var(--free); }
+.badge.bad { background: color-mix(in srgb, var(--now) 15%, var(--surface)); color: var(--now); }
+/* Booking manager: one row per running (or failed) slot. */
+.manager { display: block; }
+.mgr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.mgr-head h2 { margin: 0; }
+.bk-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.bk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bk:first-child { border-top: 0; }
+.bk-main { flex: 1 1 320px; min-width: 0; }
+.bk-actions { display: flex; gap: 8px; }
+.owner { color: var(--accent); }
+.chunks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--busy); color: var(--muted); white-space: nowrap; }
+.chip.on { background: var(--free-soft); color: var(--free); }
+.chip.bad { background: color-mix(in srgb, var(--now) 15%, var(--surface)); color: var(--now); }
+.hb { font-size: 13px; margin-top: 4px; }
+.hb .ok { color: var(--free); font-weight: 600; }
+.hb .fail { color: var(--now); font-weight: 600; }
+.cell[data-eid] { cursor: pointer; }
+.cell[data-eid]:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 40%, transparent); }
+/* Selection reads as one solid bar: cells close their gaps, with rounded ends. */
+.cell.sel, .cell.preview, .cell.mine { margin: 0; border-radius: 0; opacity: 1; }
+.cell.sel, .cell.mine { height: 34px; }
+.cell.sel { background: var(--accent); }
+.cell.sel:not(.free) { background: repeating-linear-gradient(135deg, var(--accent) 0 5px, color-mix(in srgb, var(--accent) 35%, var(--busy)) 5px 9px); }
+.cell.preview { background: color-mix(in srgb, var(--accent) 50%, var(--busy)); }
+.cell.sel-a { margin-left: 1px; border-radius: 7px 0 0 7px; }
+.cell.sel-b { margin-right: 1px; border-radius: 0 7px 7px 0; }
+.cell.sel-a.sel-b { border-radius: 7px; }
+.cell.anchor { box-shadow: inset 0 0 0 2px var(--surface), 0 0 0 2px var(--accent); position: relative; z-index: 1; }
+.row.picking, .row.picking .name { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.row.picking .name { box-shadow: inset 3px 0 0 var(--accent); }
+.meta .pick-txt, .meta .mine-txt { color: var(--accent); font-weight: 600; }
+/* Your running booking slot: a bold striped bar (a new selection is solid) that gently pulses. */
+.cell.mine, i.mine { background: repeating-linear-gradient(135deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 55%, var(--surface)) 6px 12px); }
+.cell.mine { animation: mine-pulse 2.4s ease-in-out infinite; }
+.cell.mine-a { margin-left: 1px; border-radius: 7px 0 0 7px; }
+.cell.mine-b { margin-right: 1px; border-radius: 0 7px 7px 0; }
+.cell.mine-a.mine-b { border-radius: 7px; }
+@keyframes mine-pulse { 50% { filter: brightness(1.18) drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 70%, transparent)); } }
+.row.has-mine, .row.has-mine .name { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.row.has-mine .name { box-shadow: inset 3px 0 0 var(--accent); }
+.row.flash, .row.flash .name { animation: row-flash 1.8s ease-out; }
+@keyframes row-flash { 0%, 30% { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); } }
+@media (prefers-reduced-motion: reduce) { .cell.mine, .row.flash, .row.flash .name { animation: none; } }
+
+.form-err { margin-top: 4px; font-size: 13px; color: var(--now); }
+a.btn { color: var(--text); text-decoration: none; }
+
+/* Selection bar: floats at the bottom so it stays in reach while scrolling the grid. */
+.pickbar { position: fixed; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); display: grid; gap: 10px; padding: 14px 16px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / .22); }
+.pickbar[hidden] { display: none; }
+body.picking .wrap { padding-bottom: 240px; }
+.pb-top { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.pb-title { font-size: 15px; font-weight: 650; }
+.pb-times { display: flex; align-items: end; gap: 8px; }
+.pb-times label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.pb-times select { font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; min-width: 120px; }
+.pb-times .arrow { padding-bottom: 8px; color: var(--muted); }
+.pb-actions { display: flex; gap: 8px; justify-content: end; }
+.pb-actions .btn { padding: 8px 14px; }
+.x { border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 4px; }
+
+@media (max-width: 640px) {
+  :root { --name-w: 118px; --cell: 22px; }
+  .wrap { padding-top: 18px; }
+  .meta .cap { display: none; }
+  .cell { height: 30px; }
+  .cell.sel, .cell.mine { height: 38px; }
+  .pickbar { left: 0; bottom: 0; transform: none; width: 100%; border-radius: 16px 16px 0 0; border-width: 1px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .pb-times label { flex: 1; min-width: 0; }
+  .pb-times select { width: 100%; min-width: 0; font-size: 16px; padding: 9px 8px; }
+  .pb-actions .btn { flex: 1; padding: 11px 12px; font-size: 15px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Simon Study Rooms</h1>
+      <div class="sub">Live availability from LibCal</div>
+    </div>
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="updated">Loading…</span>
+      <button class="refresh" id="refresh" type="button">Refresh</button>
+      <span class="account" id="account"></span>
+    </div>
+  </header>
+
+  <nav class="days" id="days" aria-label="Day"></nav>
+
+  <div class="filters">
+    <div class="seg" id="areas" role="group" aria-label="Area"></div>
+    <div class="seg" id="caps" role="group" aria-label="Capacity"></div>
+    <label class="toggle" id="freeNowWrap"><input type="checkbox" id="freeNow"> Free now only</label>
+  </div>
+
+  <div id="error"></div>
+  <section class="panel manager" id="bookings" aria-label="Bookings" aria-live="polite"></section>
+  <div class="board"><div class="scroll"><div class="grid" id="grid"></div></div></div>
+  <section class="pickbar" id="pickbar" aria-label="Selected time" aria-live="polite" hidden></section>
+
+  <div class="legend">
+    <span><i style="background:var(--free)"></i>Available</span>
+    <span><i style="background:var(--busy)"></i>Booked / unavailable</span>
+    <span><i style="background:var(--now);width:2px"></i>Now</span>
+    <span><i style="background:var(--accent)"></i>Selected</span>
+    <span><i class="mine"></i>Your booking slots</span>
+  </div>
+</div>
+
+<script>
+const CAPS = [["any", "Any size", 0, Infinity], ["s", "1–4", 0, 4], ["m", "5–6", 5, 6], ["l", "7–10", 7, 10], ["xl", "11+", 11, Infinity]];
+const state = { date: null, today: null, data: null, area: "all", cap: "any", freeNow: false, loading: false, error: null,
+  user: null, slots: [], others: [], failed: [], dismissed: new Set(), limits: null, view: "mine", pick: null, slotErr: null, busy: false };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const fmt = (m) => { const h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + (mm ? ":" + String(mm).padStart(2, "0") : "") + (h >= 12 ? "pm" : "am"); };
+const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const dayLabel = (d, i) => {
+  const dt = new Date(d + "T00:00:00Z");
+  const wk = i === 0 ? "Today" : i === 1 ? "Tomorrow" : dt.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+  return [wk, dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })];
+};
+const dateLabel = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const ago = (t) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 5 ? "just now" : s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + "m ago" : Math.floor(s / 3600) + "h ago"; };
+const until = (t) => { const s = Math.max(0, Math.round((t - Date.now()) / 1000)); return s < 1 ? "now" : s < 60 ? "in " + s + "s" : "in " + Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s"; };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (r.status === 401) { location.replace("/login"); throw new Error("Signed out"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+  return j;
+}
+
+async function loadMe() {
+  try {
+    const j = await api("/api/me");
+    // Heartbeats on the day being shown (or slots there starting/ending) change its availability.
+    const beats = () => [...state.slots, ...state.others].filter((s) => s.date === state.date).map((s) => s.id + ":" + (s.heartbeat?.at || 0)).join();
+    const before = beats();
+    const changed = JSON.stringify([j.user, j.slots, j.others]) !== JSON.stringify([state.user, state.slots, state.others]);
+    Object.assign(state, { user: j.user, slots: j.slots, others: j.others, limits: j.limits });
+    const failedChanged = mergeFailures(j.failed);
+    if (beats() !== before) load(state.date, true, true);
+    else if (changed || failedChanged) render();
+  } catch {}
+}
+
+// Ended slots are removed from the account. Failed ones are reported by the server for an hour and kept in this
+// browser (localStorage) until dismissed. Dismissed ones are remembered for a day so the report can't bring them back.
+const failKey = () => `simon-rooms:failed:${state.user?.username}`;
+function storedFailures() { try { return JSON.parse(localStorage.getItem(failKey())) || []; } catch { return []; } }
+function saveFailures(list) { try { localStorage.setItem(failKey(), JSON.stringify(list)); } catch {} }
+
+function mergeFailures(fromServer = []) {
+  const list = storedFailures().filter((f) => !f.dismissed || Date.now() - f.endedAt < 864e5);
+  for (const f of fromServer) if (!list.some((x) => x.id === f.id)) list.push(f);
+  saveFailures(list);
+  const shown = list.filter((f) => !f.dismissed && !state.dismissed.has(f.id));
+  const changed = JSON.stringify(shown) !== JSON.stringify(state.failed);
+  state.failed = shown;
+  return changed;
+}
+
+function dismissFailure(id) {
+  state.dismissed.add(id);
+  saveFailures(storedFailures().map((f) => (f.id === id ? { ...f, dismissed: true } : f)));
+  state.failed = state.failed.filter((f) => f.id !== id);
+}
+
+// `fresh` asks the server to skip its cache. A refresh requested mid-load runs right after it.
+async function load(date, quiet, fresh) {
+  if (state.loading) { if (quiet) state.queued = { date, fresh }; return; }
+  state.loading = true;
+  if (!quiet) { state.data = null; render(); }
+  try {
+    const q = new URLSearchParams();
+    if (date) q.set("date", date);
+    if (fresh) q.set("fresh", "1");
+    const j = await api("/api/availability?" + q);
+    Object.assign(state, { data: j, date: j.date, today: j.today, error: null });
+  } catch (e) {
+    state.error = e.message;
+  } finally {
+    state.loading = false;
+    render();
+  }
+  const next = state.queued;
+  state.queued = null;
+  if (next && next.date === state.date) load(next.date, true, next.fresh);
+}
+
+function roomStatus(room, isToday, now) {
+  const s = room.slots.map((x) => ({ a: toMin(x.start), b: toMin(x.end), free: x.free }));
+  const freeMins = s.filter((x) => x.free && (!isToday || x.b > now)).reduce((t, x) => t + x.b - Math.max(x.a, isToday ? now : 0), 0);
+  if (!s.length) return { freeNow: false, text: "No hours", cls: "", freeMins: 0 };
+  if (!isToday) return { freeNow: false, text: freeMins ? (freeMins / 60) + "h open" : "Fully booked", cls: freeMins ? "free-txt" : "", freeMins };
+  const i = s.findIndex((x) => x.a <= now && now < x.b);
+  if (i >= 0 && s[i].free) {
+    let end = s[i].b;
+    for (let j = i + 1; j < s.length && s[j].free && s[j].a === end; j++) end = s[j].b;
+    return { freeNow: true, text: "Free until " + fmt(end), cls: "free-txt", freeMins };
+  }
+  const next = s.find((x) => x.free && x.a > now);
+  if (next) return { freeNow: false, text: "Free at " + fmt(next.a), cls: "", freeMins };
+  return { freeNow: false, text: now >= s[s.length - 1].b ? "Closed" : "Booked rest of day", cls: "", freeMins };
+}
+
+function renderControls() {
+  const days = $("#days");
+  if (state.today && !days.dataset.for) {
+    days.dataset.for = state.today;
+    days.innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(state.today, i), [a, b] = dayLabel(d, i);
+      return `<button class="day" type="button" data-date="${d}"><b>${a}</b><span>${b}</span></button>`;
+    }).join("");
+  }
+  days.querySelectorAll(".day").forEach((b) => b.setAttribute("aria-pressed", b.dataset.date === state.date));
+
+  const areas = state.data ? [...new Set(state.data.rooms.map((r) => r.area))] : [];
+  $("#areas").innerHTML = [["all", "All areas"], ...areas.map((a) => [a, a])]
+    .map(([v, l]) => `<button type="button" data-area="${esc(v)}" aria-pressed="${state.area === v}">${esc(l)}</button>`).join("");
+  $("#caps").innerHTML = CAPS.map(([v, l]) => `<button type="button" data-cap="${v}" aria-pressed="${state.cap === v}">${l}</button>`).join("");
+  $("#freeNowWrap").style.display = state.date === state.today ? "" : "none";
+}
+
+function renderStatus() {
+  const dot = $("#dot"), d = state.data;
+  dot.className = "dot" + (state.error ? " err" : d?.stale ? " stale" : "");
+  if (!d) { $("#updated").textContent = state.error ? "Couldn't load" : "Loading…"; return; }
+  const s = Math.max(0, Math.round((Date.now() - d.fetchedAt) / 1000));
+  $("#updated").textContent = (d.stale ? "Stale · " : "") + "Updated " + (s < 5 ? "just now" : s < 60 ? s + "s ago" : Math.round(s / 60) + "m ago");
+}
+
+function renderAccount() {
+  $("#account").innerHTML = state.user
+    ? `<span class="who">${esc(state.user.username)}</span>` +
+      (state.user.isAdmin ? `<a class="btn" href="/admin">Accounts</a>` : "") +
+      `<button class="btn" type="button" data-action="signout">Sign out</button>`
+    : "";
+}
+
+const range = (a, b) => `${fmt(toMin(a))}–${fmt(toMin(b))}`;
+const slotWhat = (s) => `${esc(s.room)} · ${dateLabel(s.date)} · ${range(s.start, s.end)}`;
+const byTime = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
+const CHUNK_STATE = { held: ["on", "held"], failing: ["bad", "retrying"], "gave-up": ["bad", "gave up"], waiting: ["", "waiting"], idle: ["", "nothing left"], done: ["", "done"] };
+
+// Slots held in several pieces show each piece and how its last heartbeat went.
+function chunkChips(s) {
+  if (s.chunks.length < 2) return "";
+  return `<div class="chunks">${s.chunks.map((c) => {
+    const [cls, label] = CHUNK_STATE[c.state] || ["", c.state];
+    return `<span class="chip ${cls}"${c.message ? ` title="${esc(c.message)}"` : ""}>${range(c.start, c.end)} · ${label}</span>`;
+  }).join("")}</div>`;
+}
+
+function slotItem(s, everyone) {
+  const hb = s.heartbeat;
+  const rolled = s.currentStart && s.currentStart !== s.start ? ` <span class="muted">· now from ${fmt(toMin(s.currentStart))}</span>` : "";
+  const beat = hb
+    ? `<span class="${hb.ok ? "ok" : "fail"}">${hb.ok ? "✓" : "✗"} Last heartbeat <span data-ago="${hb.at}">${ago(hb.at)}</span></span>${hb.message ? ` · ${esc(hb.message)}` : ""}`
+    : `<span class="muted">Waiting for the first heartbeat…</span>`;
+  const next = s.nextRunAt ? ` · <span class="muted">${s.fails ? `${s.fails} of ${s.maxFails} failed in a row, retrying` : "next"} <span data-in="${s.nextRunAt}">${until(s.nextRunAt)}</span></span>` : "";
+  return `<li class="bk">
+    <div class="bk-main"><div class="what">${everyone ? `<span class="owner">${esc(s.owner || state.user.username)}</span> · ` : ""}${slotWhat(s)}${rolled}</div>
+      <div class="hb">${beat}${next}</div>${chunkChips(s)}</div>
+    <div class="bk-actions"><button class="btn" type="button" data-action="show-slot" data-id="${s.id}">Show</button><button class="btn danger" type="button" data-action="cancel-slot" data-id="${s.id}">Cancel</button></div>
+  </li>`;
+}
+
+function failedItem(f) {
+  return `<li class="bk">
+    <div class="bk-main"><div class="what">${slotWhat(f)} <span class="badge bad">Failed</span></div>
+      <div class="muted">${esc(f.endReason || "Failed")} · <span data-ago="${f.endedAt}">${ago(f.endedAt)}</span>${f.heartbeat?.message ? ` · Last error: ${esc(f.heartbeat.message)}` : ""}</div></div>
+    <div class="bk-actions"><button class="btn" type="button" data-action="dismiss-failed" data-id="${f.id}">Dismiss</button></div>
+  </li>`;
+}
+
+function renderManager() {
+  const n = state.slots.length, everyone = state.view === "all" && state.user?.isAdmin;
+  const toggle = state.user?.isAdmin ? `<div class="seg" role="group" aria-label="Show bookings for">
+      <button type="button" data-view="mine" aria-pressed="${!everyone}">Mine</button>
+      <button type="button" data-view="all" aria-pressed="${everyone}">Everyone (${n + state.others.length})</button></div>` : "";
+  let html = `<div class="mgr-head"><h2>Bookings${n ? ` <span class="badge on">${n} running</span>` : ""}</h2>${toggle}</div>`;
+  if (!state.user) {
+    html += `<div class="muted">Loading…</div>`;
+  } else {
+    const items = everyone
+      ? [...state.slots, ...state.others].sort(byTime).map((s) => slotItem(s, true))
+      : [...state.slots.map((s) => slotItem(s, false)), ...state.failed.map(failedItem)];
+    if (items.length) html += `<ul class="bk-list">${items.join("")}</ul>`;
+    const max = state.limits?.maxSlots;
+    html += `<div class="muted">${everyone && !items.length ? "No one has a booking slot running."
+      : n ? `Tap a time on any room's row to add another${max ? ` (${n} of ${max} in use)` : ""}.`
+      : "Tap a time on a room's row to start, then tap another time on that row to set the end."}</div>`;
+  }
+  if (state.slotErr && !state.pick) html += `<div class="form-err">${esc(state.slotErr)}</div>`;
+  $("#bookings").innerHTML = html;
+}
+
+const pickRoom = () => state.pick && state.data?.date === state.pick.date ? state.data.rooms.find((r) => r.eid === state.pick.eid) : null;
+
+function renderPickbar() {
+  const p = state.pick, room = pickRoom(), bar = $("#pickbar");
+  document.body.classList.toggle("picking", Boolean(p && room));
+  if (!p || !room) { bar.hidden = true; bar.innerHTML = ""; return; }
+  const isToday = state.data.date === state.data.today, now = toMin(state.data.now);
+  const cells = room.slots.map((s) => ({ a: toMin(s.start), b: toMin(s.end), free: s.free }));
+  const tag = (c) => (isToday && c.b <= now ? " (past)" : !c.free ? " (booked)" : "");
+  const startOpts = cells.map((c) => `<option value="${c.a}"${c.a === p.a ? " selected" : ""}>${fmt(c.a)}${tag(c)}</option>`).join("");
+  const endOpts = cells.filter((c) => c.b > p.a).map((c) => `<option value="${c.b}"${c.b === p.b ? " selected" : ""}>${fmt(c.b)}</option>`).join("");
+  const inRange = cells.filter((c) => c.a < p.b && c.b > p.a);
+  const hours = (p.b - p.a) / 60;
+  const notes = [];
+  if (p.anchor) notes.push(`<div class="muted">Tap another time on this row to set the end, or use the menus.</div>`);
+  if (isToday && p.b <= now) notes.push(`<div class="warn">This time has already passed, so the slot will end right away.</div>`);
+  else if (inRange.some((c) => !c.free && !(isToday && c.b <= now))) notes.push(`<div class="warn">Part of this time is booked right now, so attempts will fail until it frees up.</div>`);
+  const clash = state.slots.find((s) => s.eid === p.eid && s.date === p.date && toMin(s.start) < p.b && p.a < toMin(s.end));
+  if (clash) notes.push(`<div class="warn">This overlaps your booking slot on this room (${range(clash.start, clash.end)}).</div>`);
+  const chunk = state.limits?.chunkMinutes, pieces = chunk ? Math.ceil((p.b - p.a) / chunk) : 1;
+  if (pieces > 1) notes.push(`<div class="muted">Held as ${pieces} pieces of up to ${chunk / 60}h, so each heartbeat places ${pieces} holds.</div>`);
+  if (state.slotErr) notes.push(`<div class="form-err">${esc(state.slotErr)}</div>`);
+  bar.hidden = false;
+  bar.innerHTML = `
+    <div class="pb-top">
+      <div><div class="pb-title">${esc(room.name)}</div><div class="muted">${dateLabel(p.date)} · ${fmt(p.a)}–${fmt(p.b)} · ${hours}h</div></div>
+      <button class="x" type="button" data-action="clear-pick" aria-label="Clear selection">×</button>
+    </div>
+    <div class="pb-times">
+      <label>From<select id="pbStart">${startOpts}</select></label>
+      <span class="arrow">→</span>
+      <label>To<select id="pbEnd">${endOpts}</select></label>
+    </div>
+    ${notes.join("")}
+    <div class="pb-actions">
+      <button class="btn" type="button" data-action="clear-pick">Clear</button>
+      <button class="btn primary" type="button" data-action="book"${state.busy ? " disabled" : ""}>Start booking slot</button>
+    </div>`;
+}
+
+function tickTimes() {
+  document.querySelectorAll("[data-ago]").forEach((e) => { e.textContent = ago(+e.dataset.ago); });
+  document.querySelectorAll("[data-in]").forEach((e) => { e.textContent = until(+e.dataset.in); });
+}
+
+function render() {
+  renderAccount();
+  renderManager();
+  renderPickbar();
+  renderControls();
+  renderStatus();
+  $("#error").innerHTML = state.error ? `<div class="err-box">${esc(state.error)}</div>` : "";
+  const grid = $("#grid"), d = state.data;
+
+  if (!d) {
+    grid.style.setProperty("--cols", 28);
+    grid.innerHTML = state.error ? `<div class="empty">No data.</div>` : Array.from({ length: 8 }, () =>
+      `<div class="row skeleton"><div class="name"><div class="meta">&nbsp;</div><div class="meta">&nbsp;</div></div><div class="track">${'<div class="cell"></div>'.repeat(28)}</div></div>`).join("");
+    return;
+  }
+
+  const isToday = d.date === d.today, now = toMin(d.now);
+  const cap = CAPS.find((c) => c[0] === state.cap);
+  const rooms = d.rooms
+    .map((r) => ({ ...r, st: roomStatus(r, isToday, now) }))
+    .filter((r) => (state.area === "all" || r.area === state.area) && (r.capacity ?? 0) >= cap[2] && (r.capacity ?? 0) <= cap[3])
+    .filter((r) => !(state.freeNow && isToday) || r.st.freeNow);
+
+  const all = d.rooms.flatMap((r) => r.slots);
+  const step = 30;
+  const lo = all.length ? Math.min(...all.map((x) => toMin(x.start))) : 8 * 60;
+  const hi = all.length ? Math.max(...all.map((x) => toMin(x.end))) : 22 * 60;
+  const start = Math.floor(lo / 60) * 60, end = Math.ceil(hi / 60) * 60;
+  const cols = Math.max(1, (end - start) / step);
+  grid.style.setProperty("--cols", cols);
+
+
+  const nowPct = isToday && now >= start && now <= end ? ((now - start) / (end - start)) * 100 : null;
+  const nowLine = nowPct === null ? "" : `<div class="nowline" style="left:calc(6px + (100% - 12px) * ${nowPct / 100})"></div>`;
+
+  let html = `<div class="row head"><div class="name">Room</div><div class="track">`;
+  for (let m = start; m < end; m += 60) html += `<div class="hour" style="grid-column:${(m - start) / step + 1} / span ${60 / step}">${fmt(m)}</div>`;
+  html += nowLine + `</div></div>`;
+
+  if (!rooms.length) html += `<div class="empty">No rooms match these filters.</div>`;
+
+  const pick = state.pick?.date === d.date ? state.pick : null;
+  const mineToday = state.slots.filter((s) => s.date === d.date);
+  let area = null;
+  for (const r of rooms) {
+    if (r.area !== area && state.area === "all") { area = r.area; html += `<div class="area">${esc(area)}</div>`; }
+    const picking = pick?.eid === r.eid;
+    const mine = mineToday.filter((s) => s.eid === r.eid);
+    const hasMine = mine.length > 0;
+    const status = picking
+      ? `<span class="pick-txt">${pick.anchor ? `${fmt(pick.a)} → pick end` : `${fmt(pick.a)}–${fmt(pick.b)}`}</span>`
+      : hasMine ? `<span class="mine-txt">Your slot${mine.length > 1 ? "s" : ""} ${mine.map((s) => range(s.start, s.end)).join(", ")}</span>`
+      : `<span class="${r.st.cls}">${esc(r.st.text)}</span>`;
+    html += `<div class="row${picking ? " picking" : ""}${hasMine ? " has-mine" : ""}" data-room="${r.eid}"><div class="name"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>
+      <div class="meta"><span class="cap">${r.capacity ?? "?"} seats ·</span>${status}</div></div><div class="track">`;
+    for (const s of r.slots) {
+      const a = toMin(s.start), b = toMin(s.end);
+      if (a < start || b > end) continue;
+      const past = isToday && b <= now;
+      const sel = picking && a >= pick.a && b <= pick.b;
+      const selCls = sel ? " sel" + (a === pick.a ? " sel-a" : "") + (b === pick.b ? " sel-b" : "") + (pick.anchor?.a === a ? " anchor" : "") : "";
+      const m = mine.find((s) => a >= toMin(s.start) && b <= toMin(s.end));
+      const mineCls = m ? " mine" + (a === toMin(m.start) ? " mine-a" : "") + (b === toMin(m.end) ? " mine-b" : "") : "";
+      html += `<div class="cell${s.free ? " free" : ""}${past ? " past" : ""}${selCls}${mineCls}" data-eid="${r.eid}" data-a="${s.start}" data-b="${s.end}" style="grid-column:${(a - start) / step + 1} / span ${Math.max(1, (b - a) / step)}" title="${fmt(a)}–${fmt(b)} · ${s.free ? "Available" : "Booked"}"></div>`;
+    }
+    html += nowLine + `</div></div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function pickCell(cell) {
+  if (!state.user) return;
+  const eid = +cell.dataset.eid, a = toMin(cell.dataset.a), b = toMin(cell.dataset.b), p = state.pick;
+  state.slotErr = null;
+  // First tap selects one cell and waits for an end; a second tap on the same row stretches to it.
+  state.pick = p?.anchor && p.eid === eid && p.date === state.date
+    ? { eid, date: p.date, a: Math.min(p.anchor.a, a), b: Math.max(p.anchor.b, b), anchor: null }
+    : { eid, date: state.date, a, b, anchor: { a, b } };
+  render();
+  keepRowVisible();
+}
+
+// The selection bar floats over the page; scroll so the row being picked stays above it.
+function keepRowVisible() {
+  const row = document.querySelector(".row.picking"), bar = $("#pickbar");
+  if (!row || bar.hidden) return;
+  const overlap = row.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12;
+  if (overlap > 0) window.scrollBy({ top: overlap, behavior: "smooth" });
+}
+
+// Desktop: while waiting for the end, show where the selection would stretch to.
+function previewTo(cell) {
+  document.querySelectorAll(".cell.preview").forEach((c) => c.classList.remove("preview"));
+  const p = state.pick;
+  if (!cell || !p?.anchor || +cell.dataset.eid !== p.eid || p.date !== state.date) return;
+  const lo = Math.min(p.anchor.a, toMin(cell.dataset.a)), hi = Math.max(p.anchor.b, toMin(cell.dataset.b));
+  cell.parentElement.querySelectorAll(".cell[data-a]").forEach((c) => {
+    if (!c.classList.contains("sel") && toMin(c.dataset.a) >= lo && toMin(c.dataset.b) <= hi) c.classList.add("preview");
+  });
+}
+
+function setPickTimes(a, b) {
+  const room = pickRoom();
+  if (!room) return;
+  if (b <= a) b = toMin(room.slots.find((s) => toMin(s.start) === a)?.end ?? hhmm(a + 30));
+  Object.assign(state.pick, { a, b, anchor: null });
+  state.slotErr = null;
+  render();
+}
+
+async function startSlot() {
+  const p = state.pick;
+  if (!p || state.busy) return;
+  state.busy = true;
+  renderPickbar();
+  try {
+    state.slots = (await api("/api/slots", { eid: p.eid, date: p.date, start: hhmm(p.a), end: hhmm(p.b) })).slots;
+    state.pick = null;
+    state.slotErr = null;
+    setTimeout(loadMe, 1500); // pick up the first heartbeat quickly; its refresh then reloads the times
+    // Long slots place one hold per piece, so the first heartbeat can take a while; check again after it.
+    setTimeout(loadMe, 6000);
+  } catch (e) {
+    state.slotErr = e.message;
+  }
+  state.busy = false;
+  render();
+}
+
+async function cancelSlot(id) {
+  try {
+    await api(`/api/slots/${id}/cancel`, {});
+    state.slotErr = null;
+  } catch (e) {
+    state.slotErr = e.message;
+  }
+  await loadMe(); // drops the slot and, if it was on the day shown, refreshes the times
+  render();
+}
+
+// Jump to a slot on the grid: switch day, clear filters that hide it, scroll to it and flash the row.
+async function showSlot(id) {
+  const s = [...state.slots, ...state.others].find((x) => x.id === id);
+  if (!s) return;
+  Object.assign(state, { area: "all", cap: "any", freeNow: false, pick: null });
+  $("#freeNow").checked = false;
+  if (state.date !== s.date) { state.date = s.date; await load(s.date); } else render();
+  const row = document.querySelector(`.row[data-room="${s.eid}"]`);
+  if (!row) return;
+  (row.querySelector(".cell.mine") || row).scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  row.classList.add("flash");
+}
+
+async function signOut() {
+  await api("/api/logout", {}).catch(() => {});
+  location.replace("/login");
+}
+
+document.addEventListener("click", (e) => {
+  const cell = e.target.closest(".cell[data-eid]");
+  if (cell) return pickCell(cell);
+  const t = e.target.closest("button");
+  if (!t) return;
+  const action = t.dataset.action;
+  if (action === "signout") signOut();
+  else if (action === "book") startSlot();
+  else if (action === "cancel-slot") cancelSlot(+t.dataset.id);
+  else if (action === "show-slot") showSlot(+t.dataset.id);
+  else if (action === "dismiss-failed") { dismissFailure(+t.dataset.id); render(); }
+  else if (t.dataset.view) { state.view = t.dataset.view; render(); }
+  else if (action === "clear-pick") { state.pick = null; state.slotErr = null; render(); }
+  else if (t.dataset.date && t.dataset.date !== state.date) { state.date = t.dataset.date; state.pick = null; load(state.date); }
+  else if (t.dataset.area) { state.area = t.dataset.area; render(); }
+  else if (t.dataset.cap) { state.cap = t.dataset.cap; render(); }
+  else if (t.id === "refresh") load(state.date, true);
+});
+$("#freeNow").addEventListener("change", (e) => { state.freeNow = e.target.checked; render(); });
+$("#pickbar").addEventListener("change", (e) => {
+  if (e.target.id === "pbStart") setPickTimes(+e.target.value, state.pick.b);
+  if (e.target.id === "pbEnd") setPickTimes(state.pick.a, +e.target.value);
+});
+$("#grid").addEventListener("mouseover", (e) => previewTo(e.target.closest(".cell[data-eid]")));
+$("#grid").addEventListener("mouseleave", () => previewTo(null));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.pick) { state.pick = null; state.slotErr = null; render(); } });
+
+setInterval(() => load(state.date, true), 60_000);
+setInterval(loadMe, 5_000);
+setInterval(() => { renderStatus(); tickTimes(); }, 1000);
+load();
+loadMe();
+</script>
+</body>
+</html>

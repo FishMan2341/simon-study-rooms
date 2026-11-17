@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Simon Study Rooms</title>
+<style>
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --text: #17181a;
+  --muted: #6c6f75;
+  --line: #e6e5e0;
+  --now: #e5484d;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1011;
+    --surface: #17181a;
+    --text: #ececea;
+    --muted: #8e9196;
+    --line: #26282b;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.card { width: min(360px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
+.sub { margin: 2px 0 18px; color: var(--muted); }
+label { display: block; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+input { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.err { min-height: 18px; margin-bottom: 10px; font-size: 13px; color: var(--now); }
+button { width: 100%; padding: 9px 12px; font: inherit; font-weight: 600; color: var(--bg); background: var(--text); border: 1px solid var(--text); border-radius: 8px; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+.note { margin-top: 14px; font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<form class="card" id="form">
+  <h1>Simon Study Rooms</h1>
+  <div class="sub">Sign in to continue</div>
+  <label>Username<input id="user" autocomplete="username" required autofocus></label>
+  <label>Password<input id="pass" type="password" autocomplete="current-password" required></label>
+  <div class="err" id="err" role="alert"></div>
+  <button id="go" type="submit">Sign in</button>
+  <div class="note">Accounts are created by an admin.</div>
+</form>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#go").disabled = true;
+  $("#err").textContent = "";
+  try {
+    const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: $("#user").value.trim(), password: $("#pass").value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+    location.replace("/");
+  } catch (err) {
+    $("#err").textContent = err.message;
+    $("#pass").select();
+  } finally {
+    $("#go").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

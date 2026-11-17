@@ -1,0 +1,302 @@
+[
+  {
+    "eid": 11847,
+    "gid": 8731,
+    "lid": 1800,
+    "name": "121",
+    "area": "Gleason Hall 1st Floor",
+    "capacity": 8,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G121_1.JPG",
+    "url": "https://simon-rochester.libcal.com/space/11847"
+  },
+  {
+    "eid": 11853,
+    "gid": 8731,
+    "lid": 1800,
+    "name": "122",
+    "area": "Gleason Hall 1st Floor",
+    "capacity": 6,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G122_2.JPG",
+    "url": "https://simon-rochester.libcal.com/space/11853"
+  },
+  {
+    "eid": 27542,
+    "gid": 8731,
+    "lid": 1800,
+    "name": "123",
+    "area": "Gleason Hall 1st Floor",
+    "capacity": 12,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G123_1.JPG",
+    "url": "https://simon-rochester.libcal.com/space/27542"
+  },
+  {
+    "eid": 11855,
+    "gid": 8731,
+    "lid": 1800,
+    "name": "126",
+    "area": "Gleason Hall 1st Floor",
+    "capacity": 6,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G126_1.JPG",
+    "url": "https://simon-rochester.libcal.com/space/11855"
+  },
+  {
+    "eid": 28075,
+    "gid": 3058,
+    "lid": 1800,
+    "name": "327",
+    "area": "Gleason Hall 3rd Floor",
+    "capacity": 10,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G327.jpg",
+    "url": "https://simon-rochester.libcal.com/space/28075"
+  },
+  {
+    "eid": 28076,
+    "gid": 3058,
+    "lid": 1800,
+    "name": "328",
+    "area": "Gleason Hall 3rd Floor",
+    "capacity": 10,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G328.jpg",
+    "url": "https://simon-rochester.libcal.com/space/28076"
+  },
+  {
+    "eid": 28077,
+    "gid": 3058,
+    "lid": 1800,
+    "name": "329",
+    "area": "Gleason Hall 3rd Floor",
+    "capacity": 10,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G329.jpg",
+    "url": "https://simon-rochester.libcal.com/space/28077"
+  },
+  {
+    "eid": 28078,
+    "gid": 3058,
+    "lid": 1800,
+    "name": "330",
+    "area": "Gleason Hall 3rd Floor",
+    "capacity": 10,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/G330.jpg",
+    "url": "https://simon-rochester.libcal.com/space/28078"
+  },
+  {
+    "eid": 11838,
+    "gid": 8724,
+    "lid": 1800,
+    "name": "114",
+    "area": "Schlegel Hall 1st Floor",
+    "capacity": 6,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/S114_2.JPG",
+    "url": "https://simon-rochester.libcal.com/space/11838"
+  },
+  {
+    "eid": 11859,
+    "gid": 3056,
+    "lid": 1800,
+    "name": "312",
+    "area": "Schlegel Hall 3rd Floor",
+    "capacity": 4,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/S312.jpg",
+    "url": "https://simon-rochester.libcal.com/space/11859"
+  },
+  {
+    "eid": 11860,
+    "gid": 3056,
+    "lid": 1800,
+    "name": "313",
+    "area": "Schlegel Hall 3rd Floor",
+    "capacity": 4,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/S313.jpg",
+    "url": "https://simon-rochester.libcal.com/space/11860"
+  },
+  {
+    "eid": 154692,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "404A",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S404A.jpg",
+    "url": "https://simon-rochester.libcal.com/space/154692"
+  },
+  {
+    "eid": 154712,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "404B",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S404B.jpg",
+    "url": "https://simon-rochester.libcal.com/space/154712"
+  },
+  {
+    "eid": 154713,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "404C",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S404C.jpg",
+    "url": "https://simon-rochester.libcal.com/space/154713"
+  },
+  {
+    "eid": 154714,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "404D",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S404D.jpg",
+    "url": "https://simon-rochester.libcal.com/space/154714"
+  },
+  {
+    "eid": 154715,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "404E",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S404E.jpg",
+    "url": "https://simon-rochester.libcal.com/space/154715"
+  },
+  {
+    "eid": 154716,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "404F",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S404F.jpg",
+    "url": "https://simon-rochester.libcal.com/space/154716"
+  },
+  {
+    "eid": 154717,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "404G",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S404G.jpg",
+    "url": "https://simon-rochester.libcal.com/space/154717"
+  },
+  {
+    "eid": 119109,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "405A",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 8,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S405A.jpg",
+    "url": "https://simon-rochester.libcal.com/space/119109"
+  },
+  {
+    "eid": 119110,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "405B",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S405B.jpg",
+    "url": "https://simon-rochester.libcal.com/space/119110"
+  },
+  {
+    "eid": 119111,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "405C",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 8,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S405C_retake.jpg",
+    "url": "https://simon-rochester.libcal.com/space/119111"
+  },
+  {
+    "eid": 119112,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "405D",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 4,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S405D.jpg",
+    "url": "https://simon-rochester.libcal.com/space/119112"
+  },
+  {
+    "eid": 119113,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "405E",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 8,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/176613/images/S405E.jpg",
+    "url": "https://simon-rochester.libcal.com/space/119113"
+  },
+  {
+    "eid": 19600,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "406",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/146376/images/406.jpg",
+    "url": "https://simon-rochester.libcal.com/space/19600"
+  },
+  {
+    "eid": 19601,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "409",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/146376/images/409.jpg",
+    "url": "https://simon-rochester.libcal.com/space/19601"
+  },
+  {
+    "eid": 19602,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "410",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 7,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/S410.jpg",
+    "url": "https://simon-rochester.libcal.com/space/19602"
+  },
+  {
+    "eid": 19603,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "411",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/146376/images/411.jpg",
+    "url": "https://simon-rochester.libcal.com/space/19603"
+  },
+  {
+    "eid": 19604,
+    "gid": 5471,
+    "lid": 1800,
+    "name": "412",
+    "area": "Schlegel Hall 4th Floor",
+    "capacity": 6,
+    "thumbnail": "https:https://libapps.s3.amazonaws.com/accounts/146376/images/412.jpg",
+    "url": "https://simon-rochester.libcal.com/space/19604"
+  },
+  {
+    "eid": 26828,
+    "gid": 5259,
+    "lid": 1800,
+    "name": "109 - EMBA only",
+    "area": "EMBA Use ONLY",
+    "capacity": 5,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/EMBA_109_pic5.jpg",
+    "url": "https://simon-rochester.libcal.com/space/26828"
+  },
+  {
+    "eid": 26928,
+    "gid": 5259,
+    "lid": 1800,
+    "name": "110 - EMBA only",
+    "area": "EMBA Use ONLY",
+    "capacity": 6,
+    "thumbnail": "https://libapps.s3.amazonaws.com/accounts/176613/images/EMBA_110_pic4.jpg",
+    "url": "https://simon-rochester.libcal.com/space/26928"
+  }
+]

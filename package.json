@@ -1,0 +1,14 @@
+{
+  "name": "simon-study-rooms",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --env-file=.env.dev server/index.mjs",
+    "check": "node --check server/index.mjs && node --check server/heartbeat.mjs && node --check server/libcal.mjs && node --check server/libcal-mock.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

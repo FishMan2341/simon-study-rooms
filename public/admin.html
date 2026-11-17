@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts · Simon Study Rooms</title>
+<style>
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --text: #17181a;
+  --muted: #6c6f75;
+  --line: #e6e5e0;
+  --free: #1f9d55;
+  --free-soft: #d7f2e1;
+  --busy: #e9e8e3;
+  --accent: #0b5cad;
+  --now: #e5484d;
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1011;
+    --surface: #17181a;
+    --text: #ececea;
+    --muted: #8e9196;
+    --line: #26282b;
+    --free: #3ccf7a;
+    --free-soft: #173826;
+    --busy: #232528;
+    --accent: #6aa8f0;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 28px 16px 60px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+h1 { font-size: 22px; letter-spacing: -.02em; margin: 0; font-weight: 650; }
+h2 { font-size: 13px; font-weight: 650; margin: 0 0 10px; }
+.sub { color: var(--muted); margin-top: 2px; }
+.account { display: flex; align-items: center; gap: 8px; }
+.who { font-weight: 600; }
+button, input { font: inherit; color: inherit; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; text-decoration: none; color: var(--text); }
+.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+.btn.danger { color: var(--now); }
+.btn:disabled { opacity: .5; cursor: default; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+.muted { color: var(--muted); font-size: 13px; }
+.err { color: var(--now); font-size: 13px; min-height: 18px; margin-top: 8px; }
+.badge { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--busy); color: var(--muted); }
+.badge.on { background: var(--free-soft); color: var(--free); }
+.list { list-style: none; margin: 0; padding: 0; }
+.user { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.user:first-child { border-top: 0; }
+.user-main { flex: 1 1 260px; min-width: 0; }
+.name { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+.field { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.text { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); min-width: 0; }
+.create { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.create .field { flex: 1 1 160px; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); padding-bottom: 8px; }
+.check input { accent-color: var(--free); width: 16px; height: 16px; margin: 0; }
+@media (max-width: 640px) { .btn { padding: 8px 12px; } .text { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Accounts</h1>
+      <div class="sub">Who can sign in to Simon Study Rooms</div>
+    </div>
+    <div class="account">
+      <a class="btn" href="/">← Rooms</a>
+      <span class="who" id="who"></span>
+      <button class="btn" type="button" data-action="signout">Sign out</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h2>Add an account</h2>
+    <form class="create" id="create" autocomplete="off">
+      <label class="field">Username<input class="text" name="username" required autocomplete="off" spellcheck="false"></label>
+      <label class="field">Password<input class="text" name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label class="check"><input type="checkbox" name="isAdmin"> Admin</label>
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+    <div class="err" id="createErr" role="alert"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Everyone</h2>
+    <ul class="list" id="users"><li class="muted">Loading…</li></ul>
+    <div class="err" id="listErr" role="alert"></div>
+  </section>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const when = (t) => t ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never";
+const state = { me: null, users: [], editing: null, deleting: null };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (r.status === 401) { location.replace("/login"); throw new Error("Signed out"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+  return j;
+}
+
+function render() {
+  $("#who").textContent = state.me?.username || "";
+  $("#users").innerHTML = state.users.map((u) => {
+    const self = u.username === state.me?.username;
+    const editing = state.editing === u.username, deleting = state.deleting === u.username;
+    return `<li class="user">
+      <div class="user-main">
+        <div class="name">${esc(u.username)}${u.isAdmin ? ` <span class="badge on">admin</span>` : ""}${self ? ` <span class="badge">you</span>` : ""}</div>
+        <div class="muted">${u.running} slot${u.running === 1 ? "" : "s"} running · last sign-in ${when(u.lastLoginAt)} · added ${when(u.createdAt)}</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-action="edit" data-user="${esc(u.username)}">Reset password</button>
+        <button class="btn" type="button" data-action="admin" data-user="${esc(u.username)}" data-admin="${u.isAdmin ? "" : "1"}">${u.isAdmin ? "Remove admin" : "Make admin"}</button>
+        ${self ? "" : `<button class="btn danger" type="button" data-action="${deleting ? "delete" : "ask-delete"}" data-user="${esc(u.username)}">${deleting ? "Delete — sure?" : "Delete"}</button>`}
+      </div>
+      ${editing ? `<form class="inline" data-reset="${esc(u.username)}">
+        <input class="text" name="password" type="password" minlength="8" required placeholder="New password (8+ characters)" autocomplete="new-password">
+        <button class="btn primary" type="submit">Save</button>
+        <button class="btn" type="button" data-action="cancel-edit">Cancel</button>
+        ${self ? `<span class="muted">You'll be signed out after saving.</span>` : `<span class="muted">Signs ${esc(u.username)} out everywhere.</span>`}
+      </form>` : ""}
+    </li>`;
+  }).join("") || `<li class="muted">No accounts.</li>`;
+  if (state.editing) document.querySelector(`[data-reset="${CSS.escape(state.editing)}"] input`)?.focus();
+}
+
+async function run(fn, errBox) {
+  $(errBox).textContent = "";
+  try { await fn(); } catch (e) { $(errBox).textContent = e.message; }
+  render();
+}
+
+$("#create").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  run(async () => {
+    state.users = (await api("/api/admin/users", { username: f.username.value, password: f.password.value, isAdmin: f.isAdmin.checked })).users;
+    f.reset();
+  }, "#createErr");
+});
+
+document.addEventListener("submit", (e) => {
+  const form = e.target.closest("[data-reset]");
+  if (!form) return;
+  e.preventDefault();
+  const name = form.dataset.reset;
+  run(async () => {
+    state.users = (await api(`/api/admin/users/${encodeURIComponent(name)}/password`, { password: form.password.value })).users;
+    state.editing = null;
+    if (name === state.me.username) location.replace("/login");
+  }, "#listErr");
+});
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button[data-action]");
+  if (!t) return;
+  const name = t.dataset.user, a = t.dataset.action;
+  if (a !== "delete") state.deleting = null;
+  if (a === "signout") return api("/api/logout", {}).catch(() => {}).finally(() => location.replace("/login"));
+  if (a === "edit") { state.editing = name; return render(); }
+  if (a === "cancel-edit") { state.editing = null; return render(); }
+  if (a === "ask-delete") { state.deleting = name; return render(); }
+  if (a === "delete") return run(async () => { state.users = (await api(`/api/admin/users/${encodeURIComponent(name)}/delete`, {})).users; state.deleting = null; }, "#listErr");
+  if (a === "admin") return run(async () => {
+    state.users = (await api(`/api/admin/users/${encodeURIComponent(name)}/admin`, { isAdmin: Boolean(t.dataset.admin) })).users;
+    if (name === state.me.username && !t.dataset.admin) location.replace("/");
+  }, "#listErr");
+});
+
+(async () => {
+  try {
+    state.me = (await api("/api/me")).user;
+    state.users = (await api("/api/admin/users")).users;
+  } catch (e) {
+    $("#listErr").textContent = e.message;
+  }
+  render();
+})();
+</script>
+</body>
+</html>
