@@ -49,6 +49,9 @@ To run against the real LibCal locally, set `DATA_DIR` (and optionally `ADMIN_US
 npm start
 ```
 
+LibCal requests go through Tor, so a Tor daemon must be listening at `127.0.0.1:9050` (or set `TOR_SOCKS` to its
+`host:port`). On Railway, the `Dockerfile` runs Tor in the same container; see `docs/DEPLOY.md`.
+
 ## Accounts
 
 There's no public sign-up. The first time the server starts with no accounts, it creates an admin

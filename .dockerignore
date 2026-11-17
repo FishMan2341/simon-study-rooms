@@ -1,0 +1,6 @@
+.git
+.claude
+.data
+.data-dev
+.env
+node_modules
