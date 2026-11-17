@@ -4,6 +4,9 @@
 //   hold(request)       → selects a room and time and submits it, which makes LibCal hold it for 5 minutes;
 //                         returns the LibCal session so the hold can be released or replaced later
 //   release(session)    → ends that LibCal session, freeing its hold right away
+import https from "node:https";
+import net from "node:net";
+import tls from "node:tls";
 import { addDays, nyToEpoch, toMin } from "./time.mjs";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
@@ -62,11 +65,75 @@ export function parseHoldReply(html) {
   return { id, heldUntil };
 }
 
-export function createLibcal({ base, lid, gid }) {
+/**
+ * Opens a TLS connection to host:port through a SOCKS5 proxy such as Tor ("127.0.0.1:9050").
+ * The proxy resolves the host name, so no DNS lookup leaves this machine.
+ */
+function socksTls(proxy, host, port, signal) {
+  const i = proxy.lastIndexOf(":");
+  const raw = net.connect(+proxy.slice(i + 1), proxy.slice(0, i));
+  signal?.addEventListener("abort", () => raw.destroy(signal.reason), { once: true });
+  return new Promise((resolve, reject) => {
+    const fail = (err) => { raw.destroy(); reject(err); };
+    raw.once("error", (e) => reject(new Error(`SOCKS proxy ${proxy}: ${e.message}`)));
+    raw.once("connect", () => raw.write(Buffer.from([5, 1, 0]))); // SOCKS5, one auth method: none
+    let buf = Buffer.alloc(0), greeted = false;
+    raw.on("data", function onData(chunk) {
+      buf = Buffer.concat([buf, chunk]);
+      if (!greeted) {
+        if (buf.length < 2) return;
+        if (buf[0] !== 5 || buf[1] !== 0) return fail(new Error(`SOCKS proxy ${proxy} refused the connection`));
+        greeted = true;
+        buf = buf.subarray(2);
+        const name = Buffer.from(host);
+        raw.write(Buffer.concat([Buffer.from([5, 1, 0, 3, name.length]), name, Buffer.from([port >> 8, port & 255])]));
+      }
+      if (buf.length < 5) return;
+      if (buf[1] !== 0) return fail(new Error(`SOCKS proxy ${proxy} could not reach ${host} (error ${buf[1]})`));
+      if (buf.length < 6 + (buf[3] === 1 ? 4 : buf[3] === 4 ? 16 : 1 + buf[4])) return;
+      raw.removeListener("data", onData);
+      const secure = tls.connect({ socket: raw, host, servername: host });
+      secure.once("secureConnect", () => resolve(secure));
+      secure.once("error", reject);
+    });
+  });
+}
+
+/** Sends one request through a SOCKS5 proxy and answers with the parts of a fetch Response that post() reads. */
+async function socksFetch(proxy, url, { method, headers, body, signal }) {
+  const u = new URL(url);
+  const socket = await socksTls(proxy, u.hostname, +u.port || 443, signal);
+  return new Promise((resolve, reject) => {
+    const req = https.request(u, {
+      method,
+      headers: { ...headers, "content-length": Buffer.byteLength(body) },
+      createConnection: () => socket,
+    }, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("error", reject);
+      res.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        resolve({
+          ok: res.statusCode >= 200 && res.statusCode < 300,
+          status: res.statusCode,
+          headers: { getSetCookie: () => [].concat(res.headers["set-cookie"] ?? []) },
+          text: async () => text,
+        });
+      });
+    });
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+/** socks: "host:port" of a SOCKS5 proxy (the local Tor daemon) to send every request through; leave it out to connect directly. */
+export function createLibcal({ base, lid, gid, socks = null }) {
   const referer = `${base}/spaces?lid=${lid}&gid=${gid}`; // LibCal answers 403 without it
+  const send = socks ? (url, init) => socksFetch(socks, url, init) : (url, init) => fetch(url, init);
 
   async function post(path, body, jar) {
-    const res = await fetch(base + path, {
+    const res = await send(base + path, {
       method: "POST",
       headers: {
         "user-agent": UA,
